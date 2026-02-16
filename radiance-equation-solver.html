@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radiance - Equation Solver</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .logo {
+            font-size: 3.5em;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            background: linear-gradient(45deg, #fff, #f0f0f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            font-size: 1.2em;
+            opacity: 0.95;
+            letter-spacing: 1px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .equations-container {
+            margin: 30px 0;
+        }
+
+        .equation-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .equation-input input {
+            flex: 1;
+            min-width: 60px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .equation-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.05em;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        .btn-solve {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-solve:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-pdf {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-pdf:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 87, 108, 0.5);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .solution-type {
+            font-size: 1.3em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .unique-solution {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            color: #006633;
+        }
+
+        .no-solution {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: #cc0000;
+        }
+
+        .infinite-solution {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #6600cc;
+        }
+
+        .solution-values {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .variable-result {
+            font-size: 1.2em;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+        }
+
+        .button-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            color: #856404;
+        }
+
+        .instructions strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">RADIANCE</div>
+            <div class="tagline">Advanced Equation Solver</div>
+        </div>
+
+        <div class="card">
+            <div class="instructions">
+                <strong>📝 How to use:</strong>
+                Enter the number of equations and variables, then input coefficients for each equation in the format: ax₁ + bx₂ + ... = constant
+            </div>
+
+            <div class="input-section">
+                <div class="input-group">
+                    <label>Number of Equations:</label>
+                    <input type="number" id="numEquations" min="1" max="10" value="2">
+                </div>
+                <div class="input-group">
+                    <label>Number of Variables:</label>
+                    <input type="number" id="numVariables" min="1" max="10" value="2">
+                </div>
+            </div>
+
+            <div class="button-container">
+                <button class="btn btn-solve" onclick="generateInputs()">Generate Equation Inputs</button>
+            </div>
+
+            <div class="equations-container" id="equationsContainer"></div>
+
+            <div class="button-container" id="solveButtons" style="display: none;">
+                <button class="btn btn-solve" onclick="solveEquations()">Solve Equations</button>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="solution-type" id="solutionType"></div>
+                <div class="solution-values" id="solutionValues"></div>
+            </div>
+
+            <div class="button-container" id="pdfButton" style="display: none;">
+                <button class="btn btn-pdf" onclick="generatePDF()">📄 Download PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSolution = null;
+        let currentEquations = [];
+
+        function generateInputs() {
+            const numEq = parseInt(document.getElementById('numEquations').value);
+            const numVar = parseInt(document.getElementById('numVariables').value);
+            
+            if (numEq < 1 || numVar < 1 || numEq > 10 || numVar > 10) {
+                alert('Please enter valid numbers (1-10)');
+                return;
+            }
+
+            const container = document.getElementById('equationsContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < numEq; i++) {
+                const eqDiv = document.createElement('div');
+                eqDiv.style.marginBottom = '20px';
+                
+                const label = document.createElement('div');
+                label.className = 'equation-label';
+                label.textContent = `Equation ${i + 1}:`;
+                eqDiv.appendChild(label);
+
+                const inputDiv = document.createElement('div');
+                inputDiv.className = 'equation-input';
+
+                for (let j = 0; j < numVar; j++) {
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.step = '0.01';
+                    input.placeholder = `x${j + 1} coeff`;
+                    input.id = `eq${i}_var${j}`;
+                    inputDiv.appendChild(input);
+                }
+
+                const equalSpan = document.createElement('span');
+                equalSpan.textContent = '=';
+                equalSpan.style.fontSize = '1.5em';
+                equalSpan.style.fontWeight = 'bold';
+                equalSpan.style.alignSelf = 'center';
+                inputDiv.appendChild(equalSpan);
+
+                const constInput = document.createElement('input');
+                constInput.type = 'number';
+                constInput.step = '0.01';
+                constInput.placeholder = 'Constant';
+                constInput.id = `eq${i}_const`;
+                inputDiv.appendChild(constInput);
+
+                eqDiv.appendChild(inputDiv);
+                container.appendChild(eqDiv);
+            }
+
+            document.getElementById('solveButtons').style.display = 'block';
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('pdfButton').style.display = 'none';
+        }
+
+        function solveEquations() {
+            const numEq = parseInt(document.getElementById('numEquations').value);
+            const numVar = parseInt(document.getElementById('numVariables').value);
+
+            // Collect equation data
+            const A = [];
+            const b = [];
+            currentEquations = [];
+
+            for (let i = 0; i < numEq; i++) {
+                const row = [];
+                let eqStr = '';
+                
+                for (let j = 0; j < numVar; j++) {
+                    const value = parseFloat(document.getElementById(`eq${i}_var${j}`).value) || 0;
+                    row.push(value);
+                    
+                    if (j > 0 && value >= 0) eqStr += ' + ';
+                    else if (j > 0 && value < 0) eqStr += ' ';
+                    
+                    if (value !== 0) {
+                        eqStr += `${value}x${j + 1}`;
+                    } else {
+                        eqStr += `0x${j + 1}`;
+                    }
+                }
+                
+                const constant = parseFloat(document.getElementById(`eq${i}_const`).value) || 0;
+                eqStr += ` = ${constant}`;
+                currentEquations.push(eqStr);
+                
+                A.push(row);
+                b.push(constant);
+            }
+
+            // Solve using Gaussian elimination
+            const solution = gaussianElimination(A, b, numVar);
+            currentSolution = solution;
+
+            displaySolution(solution, numVar);
+            document.getElementById('pdfButton').style.display = 'block';
+        }
+
+        function gaussianElimination(A, b, numVar) {
+            const n = A.length;
+            const m = A[0].length;
+            
+            // Create augmented matrix
+            const augmented = A.map((row, i) => [...row, b[i]]);
+            
+            // Forward elimination
+            for (let col = 0; col < Math.min(n, m); col++) {
+                // Find pivot
+                let maxRow = col;
+                for (let row = col + 1; row < n; row++) {
+                    if (Math.abs(augmented[row][col]) > Math.abs(augmented[maxRow][col])) {
+                        maxRow = row;
+                    }
+                }
+                
+                // Swap rows
+                [augmented[col], augmented[maxRow]] = [augmented[maxRow], augmented[col]];
+                
+                // Skip if pivot is zero
+                if (Math.abs(augmented[col][col]) < 1e-10) continue;
+                
+                // Eliminate column
+                for (let row = col + 1; row < n; row++) {
+                    const factor = augmented[row][col] / augmented[col][col];
+                    for (let j = col; j <= m; j++) {
+                        augmented[row][j] -= factor * augmented[col][j];
+                    }
+                }
+            }
+            
+            // Check for no solution or infinite solutions
+            for (let i = 0; i < n; i++) {
+                let allZero = true;
+                for (let j = 0; j < m; j++) {
+                    if (Math.abs(augmented[i][j]) > 1e-10) {
+                        allZero = false;
+                        break;
+                    }
+                }
+                
+                if (allZero && Math.abs(augmented[i][m]) > 1e-10) {
+                    return { type: 'no-solution' };
+                }
+            }
+            
+            // Check for infinite solutions
+            let rank = 0;
+            for (let i = 0; i < Math.min(n, m); i++) {
+                let hasNonZero = false;
+                for (let j = 0; j < m; j++) {
+                    if (Math.abs(augmented[i][j]) > 1e-10) {
+                        hasNonZero = true;
+                        break;
+                    }
+                }
+                if (hasNonZero) rank++;
+            }
+            
+            if (rank < numVar) {
+                return { type: 'infinite-solution' };
+            }
+            
+            // Back substitution
+            const x = new Array(m).fill(0);
+            for (let i = Math.min(n, m) - 1; i >= 0; i--) {
+                if (Math.abs(augmented[i][i]) < 1e-10) continue;
+                
+                x[i] = augmented[i][m];
+                for (let j = i + 1; j < m; j++) {
+                    x[i] -= augmented[i][j] * x[j];
+                }
+                x[i] /= augmented[i][i];
+            }
+            
+            return { type: 'unique-solution', values: x };
+        }
+
+        function displaySolution(solution, numVar) {
+            const typeDiv = document.getElementById('solutionType');
+            const valuesDiv = document.getElementById('solutionValues');
+            
+            if (solution.type === 'no-solution') {
+                typeDiv.className = 'solution-type no-solution';
+                typeDiv.textContent = '❌ No Solution';
+                valuesDiv.innerHTML = '<p style="text-align: center; font-size: 1.1em;">The system of equations has no solution (inconsistent system).</p>';
+            } else if (solution.type === 'infinite-solution') {
+                typeDiv.className = 'solution-type infinite-solution';
+                typeDiv.textContent = '∞ Infinite Solutions';
+                valuesDiv.innerHTML = '<p style="text-align: center; font-size: 1.1em;">The system has infinitely many solutions (dependent system).</p>';
+            } else {
+                typeDiv.className = 'solution-type unique-solution';
+                typeDiv.textContent = '✓ Unique Solution';
+                
+                let html = '';
+                for (let i = 0; i < numVar; i++) {
+                    html += `<div class="variable-result">x${i + 1} = ${solution.values[i].toFixed(4)}</div>`;
+                }
+                valuesDiv.innerHTML = html;
+            }
+            
+            document.getElementById('resultSection').classList.add('show');
+        }
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Header
+            doc.setFontSize(24);
+            doc.setFont(undefined, 'bold');
+            doc.text('RADIANCE', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'normal');
+            doc.text('Advanced Equation Solver', 105, 28, { align: 'center' });
+            
+            // Line separator
+            doc.setDrawColor(102, 126, 234);
+            doc.setLineWidth(0.5);
+            doc.line(20, 32, 190, 32);
+            
+            // Equations
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.text('System of Equations:', 20, 45);
+            
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            let y = 55;
+            currentEquations.forEach((eq, i) => {
+                doc.text(`${i + 1}. ${eq}`, 25, y);
+                y += 8;
+            });
+            
+            // Solution
+            y += 10;
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.text('Solution:', 20, y);
+            
+            y += 10;
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            
+            if (currentSolution.type === 'no-solution') {
+                doc.setTextColor(204, 0, 0);
+                doc.text('No Solution - The system is inconsistent.', 25, y);
+            } else if (currentSolution.type === 'infinite-solution') {
+                doc.setTextColor(102, 0, 204);
+                doc.text('Infinite Solutions - The system is dependent.', 25, y);
+            } else {
+                doc.setTextColor(0, 102, 51);
+                doc.text('Unique Solution Found:', 25, y);
+                y += 10;
+                doc.setTextColor(0, 0, 0);
+                currentSolution.values.forEach((val, i) => {
+                    doc.text(`x${i + 1} = ${val.toFixed(4)}`, 30, y);
+                    y += 8;
+                });
+            }
+            
+            // Footer
+            doc.setFontSize(9);
+            doc.setTextColor(128, 128, 128);
+            doc.text('Generated by Radiance Equation Solver', 105, 280, { align: 'center' });
+            doc.text(`Date: ${new Date().toLocaleString()}`, 105, 285, { align: 'center' });
+            
+            // Save
+            doc.save('radiance-equation-solution.pdf');
+        }
+    </script>
+</body>
+</html>
